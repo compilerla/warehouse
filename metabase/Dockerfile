@@ -1,4 +1,4 @@
-FROM metabase/metabase:v0.65.6.2
+FROM metabase/metabase:v0.65.9.3
 
 ARG IMAGE_VERSION
 ARG IMAGE_CREATED

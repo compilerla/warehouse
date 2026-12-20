@@ -29,7 +29,7 @@ test = [
     "pytest-socket",
 ]
 toggl = [
-    "compiler-admin @ git+https://github.com/compilerla/compiler-admin.git@0ea52c9469546acf279719bb437e504833e367ca",
+    "compiler-admin @ git+https://github.com/compilerla/compiler-admin.git@2a157b7261b09638b6468a0819d5eabf64b7d0d4",
 ]
 
 [project.scripts]

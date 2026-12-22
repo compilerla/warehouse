@@ -1,0 +1,214 @@
+version: 2
+
+sources:
+  - name: raw_toggl
+    description: >-
+      External tables in BigQuery reading Toggl CSV files from GCS.
+      Managed by the dbt-external-tables Cloud Run Job.
+    database: "{{ env_var('GOOGLE_CLOUD_PROJECT', 'data-warehouse-492522') }}"
+    schema: raw
+    tables:
+      - name: timesheets
+        description: Time-sheet records from Toggl (date-range dependent, includes pull_date).
+        columns:
+          - name: Email
+            data_type: string
+          - name: Project
+            data_type: string
+          - name: Task
+            data_type: string
+          - name: Client
+            data_type: string
+          - name: "Start date"
+            data_type: date
+          - name: "Start time"
+            data_type: string
+          - name: Duration
+            data_type: string  # HH:MM:SS format — parsed in dbt model
+          - name: Description
+            data_type: string
+          - name: Tags
+            data_type: string
+          - name: pull_date
+            data_type: date
+
+      - name: users
+        description: Toggl user accounts.
+        columns:
+          - name: email
+            data_type: string
+          - name: name
+            data_type: string
+          - name: at
+            data_type: datetime
+          - name: id
+            data_type: int64
+            tests:
+              - unique
+              - not_null
+          - name: user_id
+            data_type: int64
+          - name: uid
+            data_type: string
+          - name: workspace_id
+            data_type: int64
+          - name: wid
+            data_type: int64
+          - name: group_ids
+            data_type: string
+          - name: role
+            data_type: string
+          - name: labor_cost
+            data_type: float64
+          - name: labor_cost_last_updated
+            data_type: datetime
+          - name: rate
+            data_type: float64
+          - name: rate_last_updated
+            data_type: datetime
+          - name: timezone
+            data_type: string
+          - name: active
+            data_type: boolean
+          - name: inactive
+            data_type: boolean
+          - name: 2fa_enabled
+            data_type: boolean
+          - name: admin
+            data_type: boolean
+          - name: organization_admin
+            data_type: boolean
+          - name: workspace_admin
+            data_type: boolean
+          - name: avatar_file_name
+            data_type: string
+          - name: pull_date
+            data_type: date
+
+      - name: projects
+        description: Toggl project records.
+        columns:
+          - name: id
+            data_type: int64
+            tests:
+              - unique
+              - not_null
+          - name: workspace_id
+            data_type: int64
+          - name: client_id
+            data_type: int64
+          - name: name
+            data_type: string
+          - name: is_private
+            data_type: boolean
+          - name: active
+            data_type: boolean
+          - name: at
+            data_type: datetime
+          - name: created_at
+            data_type: datetime
+          - name: server_deleted_at
+            data_type: datetime
+          - name: color
+            data_type: string
+          - name: billable
+            data_type: boolean
+          - name: template
+            data_type: boolean
+          - name: auto_estimates
+            data_type: boolean
+          - name: estimated_hours
+            data_type: float64
+          - name: estimated_seconds
+            data_type: int64
+          - name: rate
+            data_type: float64
+          - name: rate_last_updated
+            data_type: datetime
+          - name: currency
+            data_type: string
+          - name: workspace_default_currency
+            data_type: string
+          - name: template_id
+            data_type: int64
+          - name: fixed_fee
+            data_type: float64
+          - name: actual_hours
+            data_type: float64
+          - name: actual_seconds
+            data_type: int64
+          - name: client_name
+            data_type: string
+          - name: start_date
+            data_type: date
+          - name: end_date
+            data_type: date
+          - name: status
+            data_type: string
+          - name: wid
+            data_type: int64
+          - name: cid
+            data_type: int64
+          - name: pull_date
+            data_type: date
+
+      - name: clients
+        description: Toggl client records.
+        columns:
+          - name: id
+            data_type: int64
+            tests:
+              - unique
+              - not_null
+          - name: archived
+            data_type: boolean
+          - name: name
+            data_type: string
+          - name: at
+            data_type: datetime
+          - name: creator_id
+            data_type: int64
+          - name: pull_date
+            data_type: date
+
+      - name: project_users
+        description: User-to-project assignment records.
+        columns:
+          - name: id
+            data_type: int64
+            tests:
+              - unique
+              - not_null
+          - name: user_id
+            data_type: int64
+            tests:
+              - not_null
+          - name: project_id
+            data_type: int64
+            tests:
+              - not_null
+          - name: workspace_id
+            data_type: int64
+          - name: rate
+            data_type: float64
+          - name: labor_cost
+            data_type: float64
+          - name: pull_date
+            data_type: date
+
+      - name: tags
+        description: Toggl tag records.
+        columns:
+          - name: id
+            data_type: int64
+            tests:
+              - unique
+              - not_null
+          - name: name
+            data_type: string
+          - name: at
+            data_type: datetime
+          - name: creator_id
+            data_type: int64
+          - name: pull_date
+            data_type: date

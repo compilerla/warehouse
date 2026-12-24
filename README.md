@@ -6,14 +6,14 @@
 |-------------------------------- | -------: | -------: | -------: | -------: | ------: | --------: |
 | ingestion/\_\_init\_\_.py       |        2 |        0 |        0 |        0 |    100% |           |
 | ingestion/base/\_\_init\_\_.py  |        5 |        0 |        0 |        0 |    100% |           |
-| ingestion/base/cli.py           |       61 |        4 |       20 |        1 |     94% |121, 138-141 |
-| ingestion/base/gcs.py           |       67 |        1 |       16 |        1 |     98% |        46 |
+| ingestion/base/cli.py           |       56 |        0 |       16 |        1 |     99% |103-\>exit |
+| ingestion/base/gcs.py           |       67 |        0 |       16 |        0 |    100% |           |
 | ingestion/base/pull.py          |       29 |        1 |        8 |        0 |     97% |        59 |
-| ingestion/base/secrets.py       |        3 |        1 |        0 |        0 |     67% |        16 |
+| ingestion/base/secrets.py       |        3 |        0 |        0 |        0 |    100% |           |
 | ingestion/main.py               |       19 |        1 |        2 |        0 |     95% |        10 |
 | ingestion/toggl/\_\_init\_\_.py |        2 |        0 |        0 |        0 |    100% |           |
-| ingestion/toggl/pull.py         |       59 |        0 |        4 |        0 |    100% |           |
-| **TOTAL**                       |  **247** |    **8** |   **50** |    **2** | **97%** |           |
+| ingestion/toggl/pull.py         |       43 |        0 |        6 |        0 |    100% |           |
+| **TOTAL**                       |  **226** |    **2** |   **48** |    **1** | **99%** |           |
 
 
 ## Setup coverage badge

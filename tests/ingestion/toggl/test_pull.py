@@ -12,6 +12,7 @@ from ingestion.toggl.pull import (
     _fetch_clients,
     _fetch_project_users,
     _fetch_projects,
+    _fetch_tags,
     _fetch_timesheets,
     _fetch_users,
 )
@@ -62,6 +63,10 @@ def _make_project_users_csv() -> str:
     header = "id,user_id,project_id,workspace_id,rate,labor_cost\n"
     rows = "1,10,100,123456,150.0,100.0\n" "2,20,100,123456,120.0,80.0\n"
     return header + rows
+
+
+def _make_tags_csv() -> str:
+    return "id,name,at,creator_id\n1234567,Test Tag,2024-03-01T00:00:00.886448Z,890"
 
 
 class TestFetchTimesheets:
@@ -193,6 +198,29 @@ class TestFetchProjectUsers:
         assert result["rate"].iloc[0] == 150.0
 
 
+class TestFetchTags:
+    """Tests for _fetch_tags."""
+
+    def test_fetch_tags_csv(self):
+        """Test that tags are fetched via compiler-admin ls tags --format csv."""
+        csv_data = _make_tags_csv()
+
+        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
+            mock_run.return_value = _make_mock_result(csv_data)
+            result = _fetch_tags()
+
+        mock_run.assert_called_once_with(
+            [_CLI, "ls", "tags", "--format", "csv"],
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+        assert isinstance(result, pd.DataFrame)
+        assert len(result) == 1
+        assert result["id"].iloc[0] == 1234567
+        assert result["name"].iloc[0] == "Test Tag"
+
+
 class TestTogglPuller:
     """Tests for the TogglPuller CLI integration."""
 
@@ -204,6 +232,7 @@ class TestTogglPuller:
             _make_clients_csv(),
             _make_projects_csv(),
             _make_project_users_csv(),
+            _make_tags_csv(),
         ]
         call_count = [0]
 
@@ -214,7 +243,7 @@ class TestTogglPuller:
 
         return side_effect
 
-    def test_pull_calls_all_five_fetchers(self):
+    def test_pull_calls_all_fetchers(self):
         """Test that pull invokes all five CLI data fetchers."""
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.side_effect = self._make_subprocess_side_effect()
@@ -224,11 +253,11 @@ class TestTogglPuller:
                 puller = TogglPuller()
                 paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                assert len(paths) == 5
-                assert mock_run.call_count == 5
+                assert len(paths) == 6
+                assert mock_run.call_count == 6
 
-    def test_pull_returns_five_paths(self):
-        """Test that pull returns one path per data type (5 data types)."""
+    def test_pull_returns_all_paths(self):
+        """Test that pull returns one path per data type."""
         side_effect = self._make_subprocess_side_effect()
 
         with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
@@ -238,7 +267,7 @@ class TestTogglPuller:
                 puller = TogglPuller()
                 paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                assert len(paths) == 5
+                assert len(paths) == 6
 
     def test_pull_uses_correct_filenames(self):
         """Test that pull uses the correct filenames for each data type."""
@@ -257,6 +286,7 @@ class TestTogglPuller:
                 assert "clients.csv" in filenames
                 assert "projects.csv" in filenames
                 assert "project_users.csv" in filenames
+                assert "tags.csv" in filenames
 
     def test_pull_cli_called_with_correct_args(self):
         """Test that subprocess.run is called with the correct compiler-admin arguments."""
@@ -266,6 +296,7 @@ class TestTogglPuller:
             _make_mock_result(_make_clients_csv()),
             _make_mock_result(_make_projects_csv()),
             _make_mock_result(_make_project_users_csv()),
+            _make_mock_result(_make_tags_csv()),
         ]
         call_order = [0]
 
@@ -285,9 +316,10 @@ class TestTogglPuller:
             ["compiler-admin", "ls", "clients", "--format", "csv"],
             ["compiler-admin", "ls", "projects", "--format", "csv"],
             ["compiler-admin", "ls", "project-users", "--format", "csv"],
+            ["compiler-admin", "ls", "tags", "--format", "csv"],
         ]
 
-        assert mock_run.call_count == 5
+        assert mock_run.call_count == 6
         for i, call_args in enumerate(mock_run.call_args_list):
             assert call_args[0][0] == expected_calls[i]
 

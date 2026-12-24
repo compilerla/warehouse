@@ -17,6 +17,7 @@ PROJECTS_FILENAME = "projects.csv"
 USERS_FILENAME = "users.csv"
 CLIENTS_FILENAME = "clients.csv"
 PROJECT_USERS_FILENAME = "project_users.csv"
+TAGS_FILENAME = "tags.csv"
 
 _CLI = "compiler-admin"
 
@@ -111,6 +112,16 @@ def _fetch_project_users() -> pd.DataFrame:
     return pd.read_csv(StringIO(raw))
 
 
+def _fetch_tags() -> pd.DataFrame:
+    """Fetch tags data via ``compiler-admin ls tags --format csv``.
+
+    Returns:
+        DataFrame with raw tag CSV data.
+    """
+    raw = _run_cli(["ls", "tags", "--format", "csv"], "tags")
+    return pd.read_csv(StringIO(raw))
+
+
 class TogglPuller(Puller):
     """Puller for Toggl data (timesheets, users, clients, projects, project users).
 
@@ -168,6 +179,12 @@ class TogglPuller(Puller):
         project_users_df = _fetch_project_users()
         csv_data = project_users_df.to_csv(index=False)
         path = upload_to_storage(csv_data, source, PROJECT_USERS_FILENAME, bucket_name=bucket_name)
+        paths.append(path)
+
+        # 6. Tags
+        tags_df = _fetch_tags()
+        csv_data = tags_df.to_csv(index=False)
+        path = upload_to_storage(csv_data, source, TAGS_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 
         return paths

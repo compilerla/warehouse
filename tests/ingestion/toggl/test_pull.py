@@ -1,7 +1,6 @@
 """Tests for Toggl subprocess data fetching and puller integration."""
 
 from subprocess import CompletedProcess
-from unittest.mock import patch
 
 import pandas as pd
 import pytest
@@ -69,18 +68,33 @@ def _make_tags_csv() -> str:
     return "id,name,at,creator_id\n1234567,Test Tag,2024-03-01T00:00:00.886448Z,890"
 
 
-class TestFetchTimesheets:
+class SetupTests:
+    @pytest.fixture
+    def mock_run(self, mocker):
+        return mocker.patch("ingestion.toggl.pull.subprocess.run")
+
+    @pytest.fixture
+    def mock_upload(self, mocker):
+        _mock_upload = mocker.patch("ingestion.toggl.pull.upload_to_storage")
+        _mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
+        return _mock_upload
+
+    @pytest.fixture(autouse=True)
+    def _setup(self, mock_run, mock_upload):
+        self.mock_run = mock_run
+        self.mock_upload = mock_upload
+
+
+class TestFetchTime(SetupTests):
     """Tests for _fetch_time."""
 
     def test_fetch_time_stdout_csv(self):
         """Test that time entries are fetched via compiler-admin time download --stdout."""
-        csv_data = _make_time_csv()
+        self.mock_run.return_value = _make_mock_result(_make_time_csv())
 
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_time("2026-11-10", "2026-11-10")
+        result = _fetch_time("2026-11-10", "2026-11-10")
 
-        mock_run.assert_called_once_with(
+        self.mock_run.assert_called_once_with(
             [
                 _CLI,
                 "time",
@@ -105,18 +119,16 @@ class TestFetchTimesheets:
         assert result["workspace_id"].iloc[0] == 123456
 
 
-class TestFetchUsers:
+class TestFetchUsers(SetupTests):
     """Tests for _fetch_users."""
 
     def test_fetch_users_csv(self):
         """Test that users are fetched via compiler-admin ls users toggl --format csv."""
-        csv_data = _make_users_csv()
+        self.mock_run.return_value = _make_mock_result(_make_users_csv())
 
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_users()
+        result = _fetch_users()
 
-        mock_run.assert_called_once_with(
+        self.mock_run.assert_called_once_with(
             [_CLI, "ls", "users", "toggl", "--format", "csv"],
             capture_output=True,
             text=True,
@@ -128,18 +140,16 @@ class TestFetchUsers:
         assert result["2fa_enabled"].iloc[1] == 0
 
 
-class TestFetchClients:
+class TestFetchClients(SetupTests):
     """Tests for _fetch_clients."""
 
     def test_fetch_clients_csv(self):
         """Test that clients are fetched via compiler-admin ls clients --format csv."""
-        csv_data = _make_clients_csv()
+        self.mock_run.return_value = _make_mock_result(_make_clients_csv())
 
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_clients()
+        result = _fetch_clients()
 
-        mock_run.assert_called_once_with(
+        self.mock_run.assert_called_once_with(
             [_CLI, "ls", "clients", "--format", "csv"],
             capture_output=True,
             text=True,
@@ -150,18 +160,16 @@ class TestFetchClients:
         assert result["name"].iloc[0] == "Acme Corp"
 
 
-class TestFetchProjects:
+class TestFetchProjects(SetupTests):
     """Tests for _fetch_projects."""
 
     def test_fetch_projects_csv(self):
         """Test that projects are fetched via compiler-admin ls projects --format csv."""
-        csv_data = _make_projects_csv()
+        self.mock_run.return_value = _make_mock_result(_make_projects_csv())
 
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_projects()
+        result = _fetch_projects()
 
-        mock_run.assert_called_once_with(
+        self.mock_run.assert_called_once_with(
             [_CLI, "ls", "projects", "--format", "csv"],
             capture_output=True,
             text=True,
@@ -174,18 +182,16 @@ class TestFetchProjects:
         assert result["rate"].iloc[0] == 150.0
 
 
-class TestFetchProjectUsers:
+class TestFetchProjectUsers(SetupTests):
     """Tests for _fetch_project_users."""
 
     def test_fetch_project_users_csv(self):
         """Test that project users are fetched via compiler-admin ls project-users --format csv."""
-        csv_data = _make_project_users_csv()
+        self.mock_run.return_value = _make_mock_result(_make_project_users_csv())
 
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_project_users()
+        result = _fetch_project_users()
 
-        mock_run.assert_called_once_with(
+        self.mock_run.assert_called_once_with(
             [_CLI, "ls", "project-users", "--format", "csv"],
             capture_output=True,
             text=True,
@@ -197,18 +203,16 @@ class TestFetchProjectUsers:
         assert result["rate"].iloc[0] == 150.0
 
 
-class TestFetchTags:
+class TestFetchTags(SetupTests):
     """Tests for _fetch_tags."""
 
     def test_fetch_tags_csv(self):
         """Test that tags are fetched via compiler-admin ls tags --format csv."""
-        csv_data = _make_tags_csv()
+        self.mock_run.return_value = _make_mock_result(_make_tags_csv())
 
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_tags()
+        result = _fetch_tags()
 
-        mock_run.assert_called_once_with(
+        self.mock_run.assert_called_once_with(
             [_CLI, "ls", "tags", "--format", "csv"],
             capture_output=True,
             text=True,
@@ -220,8 +224,12 @@ class TestFetchTags:
         assert result["name"].iloc[0] == "Test Tag"
 
 
-class TestTogglPuller:
+class TestTogglPuller(SetupTests):
     """Tests for the TogglPuller CLI integration."""
+
+    @pytest.fixture(autouse=True)
+    def setup(self):
+        self.puller = TogglPuller()
 
     def _make_subprocess_side_effect(self):
         """Return a side-effect function for subprocess.run that returns CSV for each call."""
@@ -244,43 +252,29 @@ class TestTogglPuller:
 
     def test_pull_calls_all_fetchers(self):
         """Test that pull invokes all CLI data fetchers."""
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.side_effect = self._make_subprocess_side_effect()
-            with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
+        self.mock_run.side_effect = self._make_subprocess_side_effect()
 
-                puller = TogglPuller()
-                paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
+        paths = self.puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                assert len(paths) == len(TogglPuller.file_pullers.keys())
-                assert mock_run.call_count == len(TogglPuller.file_pullers.keys())
+        assert len(paths) == len(TogglPuller.file_pullers.keys())
+        assert self.mock_run.call_count == len(TogglPuller.file_pullers.keys())
 
     def test_pull_returns_all_paths(self):
         """Test that pull returns one path per data type."""
-        side_effect = self._make_subprocess_side_effect()
+        self.mock_run.side_effect = self._make_subprocess_side_effect()
 
-        with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
-            with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
+        paths = self.puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                puller = TogglPuller()
-                paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
-
-                assert len(paths) == len(TogglPuller.file_pullers.keys())
+        assert len(paths) == len(TogglPuller.file_pullers.keys())
 
     def test_pull_uses_correct_filenames(self):
         """Test that pull uses the correct filenames for each data type."""
-        side_effect = self._make_subprocess_side_effect()
+        self.mock_run.side_effect = self._make_subprocess_side_effect()
 
-        with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
-            with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
+        self.puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                puller = TogglPuller()
-                puller.pull("toggl", "2026-11-10", "2026-11-10")
-
-                filenames = [call[0][2] for call in mock_upload.call_args_list]
-                assert set(filenames) == set(TogglPuller.file_pullers.keys())
+        filenames = [call[0][2] for call in self.mock_upload.call_args_list]
+        assert set(filenames) == set(TogglPuller.file_pullers.keys())
 
     def test_pull_cli_called_with_correct_args(self, mocker):
         """Test that subprocess.run is called with the correct compiler-admin arguments."""
@@ -299,10 +293,9 @@ class TestTogglPuller:
             call_order[0] += 1
             return result
 
-        with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect) as mock_run:
-            with patch("ingestion.toggl.pull.upload_to_storage"):
-                puller = TogglPuller()
-                puller.pull("toggl", "2026-11-10", "2026-11-10")
+        self.mock_run.side_effect = side_effect
+
+        self.puller.pull("toggl", "2026-11-10", "2026-11-10")
 
         expected_calls = [
             [
@@ -325,16 +318,15 @@ class TestTogglPuller:
             ["compiler-admin", "ls", "tags", "--format", "csv"],
         ]
 
-        assert mock_run.call_count == len(expected_calls)
-        mock_run.assert_has_calls(
+        assert self.mock_run.call_count == len(expected_calls)
+        self.mock_run.assert_has_calls(
             [mocker.call(call, capture_output=True, text=True, check=False) for call in expected_calls], any_order=True
         )
 
     def test_pull_cli_error_raises(self):
         """Test that a CLI error raises RuntimeError."""
-        with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
-            mock_run.return_value = _make_mock_error("API error: Forbidden")
 
-            puller = TogglPuller()
-            with pytest.raises(RuntimeError, match=r"failed \(exit 1\): API error: Forbidden"):
-                puller.pull("toggl", "2026-11-10", "2026-11-10")
+        self.mock_run.return_value = _make_mock_error("API error: Forbidden")
+
+        with pytest.raises(RuntimeError, match=r"failed \(exit 1\): API error: Forbidden"):
+            self.puller.pull("toggl", "2026-11-10", "2026-11-10")

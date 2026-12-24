@@ -30,3 +30,6 @@ dist/
 Thumbs.db
 *.swp
 *.swo
+
+# Data files
+*.csv

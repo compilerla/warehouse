@@ -86,15 +86,11 @@ def resolve_date_range(start: str | None, end: str | None) -> tuple[str, str]:
     """
     # Resolve start
     if start is None:
-        start = os.environ.get(_ENV_START)
-    if start is None:
-        start = "yesterday"
+        start = os.environ.get(_ENV_START, "yesterday")
 
     # Resolve end
     if end is None:
-        end = os.environ.get(_ENV_END)
-    if end is None:
-        end = "yesterday"
+        end = os.environ.get(_ENV_END, "yesterday")
 
     # Handle range keywords that produce (start, end) tuples
     start_lower = start.lower()
@@ -116,9 +112,6 @@ def resolve_date_range(start: str | None, end: str | None) -> tuple[str, str]:
             raise ValueError(f"Start date ({resolved_start}) is after end date ({resolved_end})")
 
         return resolved_start, resolved_end
-
-    # If we get here, we have mismatched range/single keywords
-    raise ValueError(f"Cannot mix range keyword '{start}' with single keyword '{end}'")
 
 
 def create_pull_command() -> click.Command:

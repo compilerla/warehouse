@@ -12,12 +12,6 @@ import pandas as pd
 from ingestion.base.gcs import upload_to_storage
 from ingestion.base.pull import Puller
 
-TIMESHEET_FILENAME = "timesheets.csv"
-PROJECTS_FILENAME = "projects.csv"
-USERS_FILENAME = "users.csv"
-CLIENTS_FILENAME = "clients.csv"
-PROJECT_USERS_FILENAME = "project_users.csv"
-
 _CLI = "compiler-admin"
 
 
@@ -46,7 +40,7 @@ def _run_cli(args: list[str], label: str) -> str:
     return result.stdout
 
 
-def _fetch_timesheets(start_date: str, end_date: str) -> pd.DataFrame:
+def _fetch_time(start_date: str, end_date: str) -> pd.DataFrame:
     """Fetch timesheet data via ``compiler-admin time download --stdout``.
 
     Args:
@@ -54,24 +48,16 @@ def _fetch_timesheets(start_date: str, end_date: str) -> pd.DataFrame:
         end_date: End date (YYYY-MM-DD).
 
     Returns:
-        DataFrame with raw timesheet CSV data.
+        DataFrame with raw time entry CSV data.
     """
     raw = _run_cli(
-        [
-            "time",
-            "download",
-            "--stdout",
-            "--start",
-            start_date,
-            "--end",
-            end_date,
-        ],
-        "timesheets",
+        ["time", "download", "--all", "--stdout", "--start", start_date, "--end", end_date, "--request", "json"],
+        "time",
     )
     return pd.read_csv(StringIO(raw))
 
 
-def _fetch_users() -> pd.DataFrame:
+def _fetch_users(*args, **kwargs) -> pd.DataFrame:
     """Fetch user data via ``compiler-admin ls users toggl --format csv``.
 
     Returns:
@@ -81,7 +67,7 @@ def _fetch_users() -> pd.DataFrame:
     return pd.read_csv(StringIO(raw))
 
 
-def _fetch_projects() -> pd.DataFrame:
+def _fetch_projects(*args, **kwargs) -> pd.DataFrame:
     """Fetch project data via ``compiler-admin ls projects --format csv``.
 
     Returns:
@@ -91,7 +77,7 @@ def _fetch_projects() -> pd.DataFrame:
     return pd.read_csv(StringIO(raw))
 
 
-def _fetch_clients() -> pd.DataFrame:
+def _fetch_clients(*args, **kwargs) -> pd.DataFrame:
     """Fetch client data via ``compiler-admin ls clients --format csv``.
 
     Returns:
@@ -101,13 +87,23 @@ def _fetch_clients() -> pd.DataFrame:
     return pd.read_csv(StringIO(raw))
 
 
-def _fetch_project_users() -> pd.DataFrame:
+def _fetch_project_users(*args, **kwargs) -> pd.DataFrame:
     """Fetch project-user assignment data via ``compiler-admin ls project-users --format csv``.
 
     Returns:
         DataFrame with raw project-user CSV data.
     """
     raw = _run_cli(["ls", "project-users", "--format", "csv"], "project-users")
+    return pd.read_csv(StringIO(raw))
+
+
+def _fetch_tags(*args, **kwargs) -> pd.DataFrame:
+    """Fetch tags data via ``compiler-admin ls tags --format csv``.
+
+    Returns:
+        DataFrame with raw tag CSV data.
+    """
+    raw = _run_cli(["ls", "tags", "--format", "csv"], "tags")
     return pd.read_csv(StringIO(raw))
 
 
@@ -119,6 +115,15 @@ class TogglPuller(Puller):
     """
 
     source_name = "toggl"
+
+    file_pullers = {
+        "clients.csv": _fetch_clients,
+        "projects.csv": _fetch_projects,
+        "project_users.csv": _fetch_project_users,
+        "tags.csv": _fetch_tags,
+        "time.csv": _fetch_time,
+        "users.csv": _fetch_users,
+    }
 
     def pull(
         self,
@@ -140,34 +145,10 @@ class TogglPuller(Puller):
         """
         paths = []
 
-        # 1. Timesheets
-        timesheet_df = _fetch_timesheets(start_date, end_date)
-        csv_data = timesheet_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, TIMESHEET_FILENAME, pull_date=start_date, bucket_name=bucket_name)
-        paths.append(path)
-
-        # 2. Users
-        users_df = _fetch_users()
-        csv_data = users_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, USERS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
-        paths.append(path)
-
-        # 3. Clients
-        clients_df = _fetch_clients()
-        csv_data = clients_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, CLIENTS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
-        paths.append(path)
-
-        # 4. Projects
-        projects_df = _fetch_projects()
-        csv_data = projects_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, PROJECTS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
-        paths.append(path)
-
-        # 5. Project users
-        project_users_df = _fetch_project_users()
-        csv_data = project_users_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, PROJECT_USERS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
-        paths.append(path)
+        for filename, puller in self.file_pullers.items():
+            df = puller(start_date, end_date)
+            csv_data = df.to_csv(index=False)
+            path = upload_to_storage(csv_data, source, filename, bucket_name=bucket_name)
+            paths.append(path)
 
         return paths

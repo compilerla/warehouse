@@ -95,6 +95,14 @@ class TestInjectPullDate:
         result = gcs._inject_pull_date(jsonl_data, "test.jsonl", "2026-11-10")
         assert '"pull_date": "2026-11-10"' in result
 
+    def test_jsonl_skips_blank_lines(self):
+        """Test that blank lines in JSONL data are skipped."""
+        jsonl_data = '{"id": 1}\n\n{"id": 2}\n'
+        result = gcs._inject_pull_date(jsonl_data, "test.jsonl", "2026-11-10")
+        assert result.count("\n") == 2
+        assert '"id": 1' in result
+        assert '"id": 2' in result
+
     def test_unknown_format_unchanged(self):
         """Test unknown formats return data unchanged."""
         data = "some data"

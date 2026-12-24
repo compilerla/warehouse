@@ -102,3 +102,10 @@ class TestCreatePullCommand:
         """Test that create_pull_command returns a Click command."""
         cmd = cli.create_pull_command()
         assert cmd.name == "pull"
+
+    def test_command_resolves_dates_and_echoes(self, fixed_time):
+        """Test that the pull command resolves dates and echoes them."""
+        cmd = cli.create_pull_command()
+        with fixed_time("2026-11-10 12:00:00"):
+            result = cmd.main([], standalone_mode=False)
+        assert result == ("2026-11-09", "2026-11-09")

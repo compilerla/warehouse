@@ -143,31 +143,31 @@ class TogglPuller(Puller):
         # 1. Timesheets
         timesheet_df = _fetch_timesheets(start_date, end_date)
         csv_data = timesheet_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, TIMESHEET_FILENAME, pull_date=start_date, bucket_name=bucket_name)
+        path = upload_to_storage(csv_data, source, TIME_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 
         # 2. Users
         users_df = _fetch_users()
         csv_data = users_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, USERS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
+        path = upload_to_storage(csv_data, source, USERS_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 
         # 3. Clients
         clients_df = _fetch_clients()
         csv_data = clients_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, CLIENTS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
+        path = upload_to_storage(csv_data, source, CLIENTS_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 
         # 4. Projects
         projects_df = _fetch_projects()
         csv_data = projects_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, PROJECTS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
+        path = upload_to_storage(csv_data, source, PROJECTS_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 
         # 5. Project users
         project_users_df = _fetch_project_users()
         csv_data = project_users_df.to_csv(index=False)
-        path = upload_to_storage(csv_data, source, PROJECT_USERS_FILENAME, pull_date=start_date, bucket_name=bucket_name)
+        path = upload_to_storage(csv_data, source, PROJECT_USERS_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 
         return paths

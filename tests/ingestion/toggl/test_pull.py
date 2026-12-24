@@ -240,22 +240,6 @@ class TestTogglPuller:
 
                 assert len(paths) == 5
 
-    def test_pull_injects_pull_date(self):
-        """Test that pull_date is passed to upload_to_storage."""
-        side_effect = self._make_subprocess_side_effect()
-
-        with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
-            with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/timesheets_20261110T000000.csv"
-
-                puller = TogglPuller()
-                puller.pull("toggl", "2026-11-10", "2026-11-10")
-
-                assert mock_upload.call_count == 5
-                for call in mock_upload.call_args_list:
-                    kwargs = call[1]
-                    assert kwargs.get("pull_date") == "2026-11-10"
-
     def test_pull_uses_correct_filenames(self):
         """Test that pull uses the correct filenames for each data type."""
         side_effect = self._make_subprocess_side_effect()

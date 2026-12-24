@@ -14,6 +14,7 @@ from ingestion.toggl.pull import (
     _fetch_tags,
     _fetch_time,
     _fetch_users,
+    _run_cli,
 )
 
 
@@ -83,6 +84,21 @@ class SetupTests:
     def _setup(self, mock_run, mock_upload):
         self.mock_run = mock_run
         self.mock_upload = mock_upload
+
+
+class TestRunCli(SetupTests):
+    def test_run_cli_logs_stderr_on_success(self):
+        """Test that stderr is printed even when the command succeeds."""
+        self.mock_run.return_value = CompletedProcess(
+            args=["compiler-admin", "fake"],
+            returncode=0,
+            stdout="output",
+            stderr="warning: deprecated flag",
+        )
+
+        result = _run_cli(["fake"], "test")
+
+        assert result == "output"
 
 
 class TestFetchTime(SetupTests):

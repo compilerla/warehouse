@@ -12,7 +12,7 @@ import pandas as pd
 from ingestion.base.gcs import upload_to_storage
 from ingestion.base.pull import Puller
 
-TIMESHEET_FILENAME = "timesheets.csv"
+TIME_FILENAME = "time.csv"
 PROJECTS_FILENAME = "projects.csv"
 USERS_FILENAME = "users.csv"
 CLIENTS_FILENAME = "clients.csv"
@@ -47,7 +47,7 @@ def _run_cli(args: list[str], label: str) -> str:
     return result.stdout
 
 
-def _fetch_timesheets(start_date: str, end_date: str) -> pd.DataFrame:
+def _fetch_time(start_date: str, end_date: str) -> pd.DataFrame:
     """Fetch timesheet data via ``compiler-admin time download --stdout``.
 
     Args:
@@ -55,19 +55,11 @@ def _fetch_timesheets(start_date: str, end_date: str) -> pd.DataFrame:
         end_date: End date (YYYY-MM-DD).
 
     Returns:
-        DataFrame with raw timesheet CSV data.
+        DataFrame with raw time entry CSV data.
     """
     raw = _run_cli(
-        [
-            "time",
-            "download",
-            "--stdout",
-            "--start",
-            start_date,
-            "--end",
-            end_date,
-        ],
-        "timesheets",
+        ["time", "download", "--all", "--stdout", "--start", start_date, "--end", end_date, "--request", "json"],
+        "time",
     )
     return pd.read_csv(StringIO(raw))
 
@@ -151,9 +143,9 @@ class TogglPuller(Puller):
         """
         paths = []
 
-        # 1. Timesheets
-        timesheet_df = _fetch_timesheets(start_date, end_date)
-        csv_data = timesheet_df.to_csv(index=False)
+        # 1. Time entries
+        time_entry_df = _fetch_time(start_date, end_date)
+        csv_data = time_entry_df.to_csv(index=False)
         path = upload_to_storage(csv_data, source, TIME_FILENAME, bucket_name=bucket_name)
         paths.append(path)
 

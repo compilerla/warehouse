@@ -13,7 +13,7 @@ from ingestion.toggl.pull import (
     _fetch_project_users,
     _fetch_projects,
     _fetch_tags,
-    _fetch_timesheets,
+    _fetch_time,
     _fetch_users,
 )
 
@@ -70,10 +70,10 @@ def _make_tags_csv() -> str:
 
 
 class TestFetchTimesheets:
-    """Tests for _fetch_timesheets."""
+    """Tests for _fetch_time."""
 
-    def test_fetch_timesheets_stdout_csv(self):
-        """Test that timesheets are fetched via compiler-admin time download --stdout."""
+    def test_fetch_time_stdout_csv(self):
+        """Test that time entries are fetched via compiler-admin time download --stdout."""
         csv_data = (
             "id,user_id,project_id,description,start_time,end_time,duration,billable,created_at,updated_at,workspace_id\n"
             "1,10,100,Work,2026-11-10 09:00:00,2026-11-10 17:00:00,28800,1,2026-11-10 09:00:00,2026-11-10 17:00:00,123456\n"
@@ -81,10 +81,22 @@ class TestFetchTimesheets:
 
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.return_value = _make_mock_result(csv_data)
-            result = _fetch_timesheets("2026-11-10", "2026-11-10")
+            result = _fetch_time("2026-11-10", "2026-11-10")
 
         mock_run.assert_called_once_with(
-            [_CLI, "time", "download", "--stdout", "--start", "2026-11-10", "--end", "2026-11-10"],
+            [
+                _CLI,
+                "time",
+                "download",
+                "--all",
+                "--stdout",
+                "--start",
+                "2026-11-10",
+                "--end",
+                "2026-11-10",
+                "--request",
+                "json",
+            ],
             capture_output=True,
             text=True,
             check=False,
@@ -248,7 +260,7 @@ class TestTogglPuller:
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.side_effect = self._make_subprocess_side_effect()
             with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/timesheets_20261110T000000.csv"
+                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/time_20261110T000000.csv"
 
                 puller = TogglPuller()
                 paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
@@ -262,7 +274,7 @@ class TestTogglPuller:
 
         with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
             with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/timesheets_20261110T000000.csv"
+                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/time_20261110T000000.csv"
 
                 puller = TogglPuller()
                 paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
@@ -275,13 +287,13 @@ class TestTogglPuller:
 
         with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
             with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/timesheets_20261110T000000.csv"
+                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/time_entires_20261110T000000.csv"
 
                 puller = TogglPuller()
                 puller.pull("toggl", "2026-11-10", "2026-11-10")
 
                 filenames = [call[0][2] for call in mock_upload.call_args_list]
-                assert "timesheets.csv" in filenames
+                assert "time.csv" in filenames
                 assert "users.csv" in filenames
                 assert "clients.csv" in filenames
                 assert "projects.csv" in filenames
@@ -311,7 +323,19 @@ class TestTogglPuller:
                 puller.pull("toggl", "2026-11-10", "2026-11-10")
 
         expected_calls = [
-            ["compiler-admin", "time", "download", "--stdout", "--start", "2026-11-10", "--end", "2026-11-10"],
+            [
+                "compiler-admin",
+                "time",
+                "download",
+                "--all",
+                "--stdout",
+                "--start",
+                "2026-11-10",
+                "--end",
+                "2026-11-10",
+                "--request",
+                "json",
+            ],
             ["compiler-admin", "ls", "users", "toggl", "--format", "csv"],
             ["compiler-admin", "ls", "clients", "--format", "csv"],
             ["compiler-admin", "ls", "projects", "--format", "csv"],
@@ -329,5 +353,5 @@ class TestTogglPuller:
             mock_run.return_value = _make_mock_error("API error: Forbidden")
 
             puller = TogglPuller()
-            with pytest.raises(RuntimeError, match="timesheets failed"):
+            with pytest.raises(RuntimeError, match="time failed"):
                 puller.pull("toggl", "2026-11-10", "2026-11-10")

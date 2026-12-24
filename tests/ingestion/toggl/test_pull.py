@@ -266,6 +266,12 @@ class TestTogglPuller(SetupTests):
 
         return side_effect
 
+    def test_TogglPuller(self):
+        assert TogglPuller.source_name == "toggl"
+        assert isinstance(TogglPuller.file_pullers, dict)
+        for file_key in ("clients.csv", "projects.csv", "project_users.csv", "tags.csv", "time.csv", "users.csv"):
+            assert file_key in TogglPuller.file_pullers
+
     def test_pull_calls_all_fetchers(self):
         """Test that pull invokes all CLI data fetchers."""
         self.mock_run.side_effect = self._make_subprocess_side_effect()

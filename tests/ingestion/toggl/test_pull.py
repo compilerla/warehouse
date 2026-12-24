@@ -256,17 +256,17 @@ class TestTogglPuller:
         return side_effect
 
     def test_pull_calls_all_fetchers(self):
-        """Test that pull invokes all five CLI data fetchers."""
+        """Test that pull invokes all CLI data fetchers."""
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.side_effect = self._make_subprocess_side_effect()
             with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/time_20261110T000000.csv"
+                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
 
                 puller = TogglPuller()
                 paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                assert len(paths) == 6
-                assert mock_run.call_count == 6
+                assert len(paths) == len(TogglPuller.file_pullers.keys())
+                assert mock_run.call_count == len(TogglPuller.file_pullers.keys())
 
     def test_pull_returns_all_paths(self):
         """Test that pull returns one path per data type."""
@@ -274,12 +274,12 @@ class TestTogglPuller:
 
         with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
             with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/time_20261110T000000.csv"
+                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
 
                 puller = TogglPuller()
                 paths = puller.pull("toggl", "2026-11-10", "2026-11-10")
 
-                assert len(paths) == 6
+                assert len(paths) == len(TogglPuller.file_pullers.keys())
 
     def test_pull_uses_correct_filenames(self):
         """Test that pull uses the correct filenames for each data type."""
@@ -287,20 +287,15 @@ class TestTogglPuller:
 
         with patch("ingestion.toggl.pull.subprocess.run", side_effect=side_effect):
             with patch("ingestion.toggl.pull.upload_to_storage") as mock_upload:
-                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/time_entires_20261110T000000.csv"
+                mock_upload.return_value = "compiler-data-lake/toggl/2026/11/10/file_20261110T000000.csv"
 
                 puller = TogglPuller()
                 puller.pull("toggl", "2026-11-10", "2026-11-10")
 
                 filenames = [call[0][2] for call in mock_upload.call_args_list]
-                assert "time.csv" in filenames
-                assert "users.csv" in filenames
-                assert "clients.csv" in filenames
-                assert "projects.csv" in filenames
-                assert "project_users.csv" in filenames
-                assert "tags.csv" in filenames
+                assert set(filenames) == set(TogglPuller.file_pullers.keys())
 
-    def test_pull_cli_called_with_correct_args(self):
+    def test_pull_cli_called_with_correct_args(self, mocker):
         """Test that subprocess.run is called with the correct compiler-admin arguments."""
         responses = [
             _make_mock_result(_make_timesheet_csv()),
@@ -343,9 +338,10 @@ class TestTogglPuller:
             ["compiler-admin", "ls", "tags", "--format", "csv"],
         ]
 
-        assert mock_run.call_count == 6
-        for i, call_args in enumerate(mock_run.call_args_list):
-            assert call_args[0][0] == expected_calls[i]
+        assert mock_run.call_count == len(expected_calls)
+        mock_run.assert_has_calls(
+            [mocker.call(call, capture_output=True, text=True, check=False) for call in expected_calls], any_order=True
+        )
 
     def test_pull_cli_error_raises(self):
         """Test that a CLI error raises RuntimeError."""
@@ -353,5 +349,5 @@ class TestTogglPuller:
             mock_run.return_value = _make_mock_error("API error: Forbidden")
 
             puller = TogglPuller()
-            with pytest.raises(RuntimeError, match="time failed"):
+            with pytest.raises(RuntimeError, match=r"failed \(exit 1\): API error: Forbidden"):
                 puller.pull("toggl", "2026-11-10", "2026-11-10")

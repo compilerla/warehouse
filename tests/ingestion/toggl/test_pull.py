@@ -28,7 +28,7 @@ def _make_mock_error(stderr: str) -> CompletedProcess[str]:
     return CompletedProcess(args=["compiler-admin", "fake"], returncode=1, stdout="", stderr=stderr)
 
 
-def _make_timesheet_csv() -> str:
+def _make_time_csv() -> str:
     return (
         "id,user_id,project_id,description,start_time,end_time,duration,billable,created_at,updated_at,workspace_id\n"
         "1,10,100,Work,2026-11-10 09:00:00,2026-11-10 17:00:00,28800,1,2026-11-10 09:00:00,2026-11-10 17:00:00,123456\n"
@@ -74,10 +74,7 @@ class TestFetchTimesheets:
 
     def test_fetch_time_stdout_csv(self):
         """Test that time entries are fetched via compiler-admin time download --stdout."""
-        csv_data = (
-            "id,user_id,project_id,description,start_time,end_time,duration,billable,created_at,updated_at,workspace_id\n"
-            "1,10,100,Work,2026-11-10 09:00:00,2026-11-10 17:00:00,28800,1,2026-11-10 09:00:00,2026-11-10 17:00:00,123456\n"
-        )
+        csv_data = _make_time_csv()
 
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.return_value = _make_mock_result(csv_data)
@@ -113,11 +110,7 @@ class TestFetchUsers:
 
     def test_fetch_users_csv(self):
         """Test that users are fetched via compiler-admin ls users toggl --format csv."""
-        csv_data = (
-            "email,name,id,user_id,role_id,organization_id,inactive,joined,can_edit_email,2fa_enabled,avatar_url\n"
-            "alice@example.com,Alice,10,1001,1,10,0,2024-01-15,1,1,\n"
-            "bob@example.com,Bob,20,1002,2,10,0,2024-03-20,1,0,\n"
-        )
+        csv_data = _make_users_csv()
 
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.return_value = _make_mock_result(csv_data)
@@ -140,9 +133,7 @@ class TestFetchClients:
 
     def test_fetch_clients_csv(self):
         """Test that clients are fetched via compiler-admin ls clients --format csv."""
-        csv_data = (
-            "id,name,created_at,updated_at,workspace_id\n" "5,Acme Corp,2024-01-01 00:00:00,2024-06-01 00:00:00,123456\n"
-        )
+        csv_data = _make_clients_csv()
 
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.return_value = _make_mock_result(csv_data)
@@ -188,11 +179,7 @@ class TestFetchProjectUsers:
 
     def test_fetch_project_users_csv(self):
         """Test that project users are fetched via compiler-admin ls project-users --format csv."""
-        csv_data = (
-            "id,user_id,project_id,workspace_id,rate,labor_cost\n"
-            "1,10,100,123456,150.0,100.0\n"
-            "2,20,100,123456,120.0,80.0\n"
-        )
+        csv_data = _make_project_users_csv()
 
         with patch("ingestion.toggl.pull.subprocess.run") as mock_run:
             mock_run.return_value = _make_mock_result(csv_data)
@@ -239,7 +226,7 @@ class TestTogglPuller:
     def _make_subprocess_side_effect(self):
         """Return a side-effect function for subprocess.run that returns CSV for each call."""
         csvs = [
-            _make_timesheet_csv(),
+            _make_time_csv(),
             _make_users_csv(),
             _make_clients_csv(),
             _make_projects_csv(),
@@ -298,7 +285,7 @@ class TestTogglPuller:
     def test_pull_cli_called_with_correct_args(self, mocker):
         """Test that subprocess.run is called with the correct compiler-admin arguments."""
         responses = [
-            _make_mock_result(_make_timesheet_csv()),
+            _make_mock_result(_make_time_csv()),
             _make_mock_result(_make_users_csv()),
             _make_mock_result(_make_clients_csv()),
             _make_mock_result(_make_projects_csv()),
